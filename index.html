@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>ระบบโรงเรียนวัดบ้านหนองแขม</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap');
+    body { font-family: 'Sarabun', sans-serif; background: #f0f4f8; color: #2d3748; }
+    .app-header { background: linear-gradient(135deg, #6366f1, #a855f7); color: white; padding: 15px; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .nav-card { background: white; border-radius: 12px; padding: 8px; margin-bottom: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .nav-card .btn { font-size: 0.8rem; padding: 6px 4px; }
+    .calendar-card { background: white; border-radius: 16px; padding: 12px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .modern-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11px; }
+    .modern-table th, .modern-table td { border: 1px solid #edf2f7; padding: 6px 3px; text-align: center; }
+    .modern-table td:first-child { position: sticky; left: 0; background: #fff; z-index: 5; font-weight: bold; border-right: 2px solid #e2e8f0; }
+    .day-cell { cursor: pointer; position: relative; }
+    .day-sat { color: #805ad5 !important; background: #faf5ff; font-weight: bold; }
+    .day-sun { color: #e53e3e !important; background: #fff5f5; font-weight: bold; }
+    .day-holiday { background: #fefcbf !important; font-weight: bold; }
+    .day-makeup { border: 2px solid #ed8936 !important; background: #fffaf0 !important; }
+    .out-of-term { background: #f1f5f9; color: #94a3b8; }
+    .term-border { border: 2.5px solid #3182ce !important; }
+    .has-act::after { content: '•'; position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%); color: #48bb78; }
+    .total-badge { background: #ebf8ff; color: #2b6cb0; padding: 8px 18px; border-radius: 50px; font-weight: bold; font-size: 0.85rem; display: inline-block; margin-top: 5px; border: 1px solid #bee3f8; }
+    .search-list { position: absolute; width: 100%; z-index: 1055; background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-height: 180px; overflow-y: auto; display: none; }
+    .search-item { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+    .search-item:hover { background: #f8fafc; color: #6366f1; }
+    .day-tabs { display: flex; justify-content: space-around; margin: 10px 0; background: #fff; padding: 5px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    .day-btn { border: none; background: none; font-size: 12px; font-weight: bold; color: #718096; padding: 8px 10px; border-radius: 10px; transition: 0.3s; flex: 1; }
+    .day-btn.active { background: #3182ce; color: white; box-shadow: 0 4px 10px rgba(49, 130, 206, 0.3); }
+    .sch-card { background: white; padding: 12px; margin-bottom: 8px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); display: flex; justify-content: space-between; align-items: center; border-left: 5px solid #3182ce; }
+    .sch-card.break { border-left-color: #cbd5e0; background: #f7fafc; opacity: 0.8; }
+    .sch-card.sub { border-left-color: #f59e0b; background: #fffbeb; }
+    .sch-subj { font-weight: bold; font-size: 0.95rem; color: #2d3748; }
+    .sch-detail { font-size: 0.8rem; color: #718096; }
+    .sch-period { font-weight: bold; color: #3182ce; font-size: 0.85rem; }
+    .sch-time { font-size: 0.75rem; color: #a0aec0; }
+    #chartContainer { max-width: 220px; margin: 0 auto; position: relative; }
+    .chart-percent { position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%); font-weight: bold; font-size: 1.2rem; color: #4a5568; }
+    .group-header { background: #e0e7ff; border-left: 4px solid #6366f1; padding: 8px 12px; border-radius: 6px; font-weight: 600; font-size: 0.9rem; margin-bottom: 8px; color: #4338ca; }
+  </style>
+</head>
+<body>
+
+<div class="app-header text-center no-print">
+  <h4 class="mb-1 fw-bold">โรงเรียนวัดบ้านหนองแขม</h4>
+  <p class="mb-0 small opacity-75">ปฏิทิน | เช็คชื่อ | ตารางสอน | สอนแทน</p>
+</div>
+
+<div class="container-fluid mt-2">
+  <div class="nav-card no-print">
+    <div class="btn-group w-100 shadow-sm">
+      <button class="btn btn-outline-primary fw-bold" onclick="showView('calendar')"><i class="fa fa-calendar"></i> ปฏิทิน</button>
+      <button class="btn btn-outline-success fw-bold" onclick="showView('attendance')"><i class="fa fa-user-check"></i> เช็คชื่อ</button>
+      <button class="btn btn-outline-info fw-bold" onclick="showView('history')"><i class="fa fa-history"></i> ประวัติ</button>
+      <button class="btn btn-outline-warning fw-bold" onclick="showView('schedule')"><i class="fa fa-table"></i> ตาราง</button>
+      <button class="btn btn-outline-secondary fw-bold" onclick="showView('substitute')"><i class="fa fa-exchange-alt"></i> สอนแทน</button>
+    </div>
+  </div>
+
+  <div id="loader" class="text-center py-4">
+    <div class="spinner-border text-primary spinner-border-sm"></div><p class="mt-2 small fw-bold text-muted">กำลังเตรียมข้อมูล...</p>
+  </div>
+
+  <div id="calendarView" style="display:none;">
+    <div class="calendar-card"><h6 class="fw-bold text-primary mb-2">ภาคเรียนที่ 1/2569</h6><div class="table-responsive"><table class="modern-table" id="table1"></table></div><div id="total1"></div><div class="row mt-3 g-2" id="summary1"></div></div>
+    <div class="calendar-card"><h6 class="fw-bold text-primary mb-2">ภาคเรียนที่ 2/2569</h6><div class="table-responsive"><table class="modern-table" id="table2"></table></div><div id="total2"></div><div class="row mt-3 g-2" id="summary2"></div></div>
+  </div>
+
+  <div id="attendanceView" style="display:none;">
+    <div class="row g-2">
+      <div class="col-lg-5" id="statsSection">
+        <div class="card border-0 shadow-sm p-3 mb-2 rounded-3">
+          <input type="date" id="attDate" class="form-control form-control-sm mb-2" onchange="loadStats()">
+          <select id="roomSelect" class="form-select form-select-sm mb-2" onchange="loadStudents()">
+            <option value="">-- เลือกห้องเรียน --</option>
+          </select>
+          <div id="pendingAlert" class="alert alert-warning p-2 small mb-0 d-none"></div>
+        </div>
+        <div class="card border-0 shadow-sm p-3 rounded-3">
+          <h6 class="fw-bold small text-success mb-2">สถิติวันนี้ (แยกเพศ)</h6>
+          <div id="statArea" class="table-responsive"></div>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-3 rounded-3">
+          <h6 class="fw-bold mb-2">ห้อง: <span id="roomName" class="text-primary"></span></h6>
+          <div class="table-responsive" style="max-height: 450px;">
+            <table class="table table-sm table-hover align-middle">
+              <thead class="table-light"><tr><th>ลำดับ</th><th>ชื่อ-สกุล</th><th class="text-center">สถานะ</th></tr></thead>
+              <tbody id="studentList"></tbody>
+            </table>
+          </div>
+          <button class="btn btn-primary w-100 fw-bold py-2 mt-3 shadow" onclick="promptSaveAttendance()">บันทึกข้อมูล</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="historyView" style="display:none;">
+    <div class="card border-0 shadow-sm p-3 rounded-4 mb-2">
+      <div class="row g-2 mb-2">
+        <div class="col-12 text-primary fw-bold small"><i class="fa fa-users"></i> ค้นหาประวัติยกห้อง</div>
+        <div class="col-5"><input type="date" id="histDate" class="form-control form-control-sm" onchange="resetHistResult()"></div>
+        <div class="col-5"><select id="histRoom" class="form-select form-select-sm" onchange="resetHistResult()"><option value="">- เลือกห้อง -</option></select></div>
+        <div class="col-2"><button class="btn btn-sm btn-primary w-100" onclick="getHistByRoom()"><i class="fa fa-search"></i></button></div>
+      </div>
+      <hr class="my-2">
+      <div class="row g-2">
+        <div class="col-12 text-primary fw-bold small"><i class="fa fa-user"></i> ค้นหาประวัติรายบุคคล</div>
+        <div class="col-12 position-relative">
+          <input type="text" id="histSearch" class="form-control form-control-sm shadow-sm" placeholder="พิมพ์ชื่อนักเรียน (กรองตามห้องด้านบนได้)..." onkeyup="handleHistSearch()" autocomplete="off">
+          <div id="histSearchList" class="search-list"></div>
+        </div>
+      </div>
+    </div>
+    <div id="histResult" class="row g-2 d-none">
+      <div class="col-md-5">
+        <div class="card border-0 shadow-sm p-3 rounded-3 h-100 text-center">
+          <h5 class="fw-bold text-primary mb-1" id="hName"></h5><p class="small text-muted mb-3" id="hRoom"></p>
+          <div id="chartContainer"><canvas id="pieChart"></canvas><div class="chart-percent" id="totalPercent">0%</div></div>
+          <div class="mt-3 text-start small">
+            <div class="d-flex justify-content-between mb-1"><span>มา:</span><b class="text-success" id="sM">0</b></div>
+            <div class="d-flex justify-content-between mb-1"><span>ขาด:</span><b class="text-danger" id="sK">0</b></div>
+            <div class="d-flex justify-content-between mb-1"><span>ลา:</span><b class="text-warning" id="sL">0</b></div>
+            <div class="d-flex justify-content-between"><span>ป่วย:</span><b class="text-primary" id="sP">0</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-7">
+        <div class="card border-0 shadow-sm p-3 rounded-3">
+          <h6 class="fw-bold small border-bottom pb-1 mb-2">ข้อมูลรายละเอียด</h6>
+          <div class="table-responsive" style="max-height: 350px;">
+            <table class="table table-sm text-center small align-middle"><thead class="table-light" id="hTableHead"><tr><th>วันที่</th><th>สถานะ</th><th>บันทึกเมื่อ</th></tr></thead><tbody id="hTable"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="scheduleView" style="display:none;">
+    <div class="card border-0 shadow-sm p-3 rounded-3 mb-3">
+      <div class="row g-2 mb-2">
+        <div class="col-12 text-center text-primary fw-bold small"><i class="fa fa-info-circle"></i> ดูตารางสอนพร้อมข้อมูลสอนแทนอ้างอิงจากวันที่เลือกด้านล่าง</div>
+        <div class="col-4"><select id="schTerm" class="form-select form-select-sm" onchange="fetchSchedule()"><option value="1">เทอม 1</option><option value="2">เทอม 2</option></select></div>
+        <div class="col-4"><select id="schMode" class="form-select form-select-sm" onchange="resetSchSearch()"><option value="room">ตารางเรียน</option><option value="teacher">ตารางครู</option></select></div>
+        <div class="col-4"><input type="date" id="schRefDate" class="form-control form-control-sm" onchange="renderSchedule()"></div>
+      </div>
+      <div class="position-relative mb-2">
+        <input type="text" id="schSearch" class="form-control form-control-sm" placeholder="พิมพ์ชื่อเพื่อค้นหา..." onkeyup="handleSchSearch()" autocomplete="off">
+        <div id="schSearchList" class="search-list"></div>
+      </div>
+      <div class="day-tabs">
+        <button class="day-btn" id="btn-จันทร์" onclick="setSchDay('จันทร์')">จ.</button>
+        <button class="day-btn" id="btn-อังคาร" onclick="setSchDay('อังคาร')">อ.</button>
+        <button class="day-btn" id="btn-พุธ" onclick="setSchDay('พุธ')">พ.</button>
+        <button class="day-btn" id="btn-พฤหัสบดี" onclick="setSchDay('พฤหัสบดี')">พฤ.</button>
+        <button class="day-btn" id="btn-ศุกร์" onclick="setSchDay('ศุกร์')">ศ.</button>
+        <button class="day-btn active" id="btn-all" onclick="setSchDay('all')">รวม</button>
+      </div>
+    </div>
+    <div id="scheduleContainer" class="pb-4"></div>
+  </div>
+
+  <div id="substituteView" style="display:none;">
+    <div class="card border-0 shadow-sm p-3 rounded-4 mb-3 bg-white">
+      <h6 class="fw-bold text-secondary mb-3"><i class="fa fa-edit"></i> บันทึกการสอนแทน</h6>
+      <div class="row g-2 mb-2">
+        <div class="col-6"><input type="date" id="subDate" class="form-control form-control-sm" onchange="renderSubList(); resetSubForm();"></div>
+        <div class="col-6 position-relative"><input type="text" id="subOrig" class="form-control form-control-sm border-primary" placeholder="ผู้ลา (ผู้สอนเดิม)..." onkeyup="handleLiveSearch('subOrig', 'teacher')" autocomplete="off"><div id="subOrigList" class="search-list"></div></div>
+      </div>
+      <div class="row g-2 mb-2">
+        <div class="col-12"><select id="subPeriod" class="form-select form-select-sm" onchange="triggerAutoFill(); updateSubTeacherDropdown();"><option value="">-- เลือกระบุผู้ลาเพื่อดูคาบสอน --</option></select></div>
+      </div>
+      <div class="row g-2 mb-2">
+        <div class="col-6"><input type="text" id="subRoom" class="form-control form-control-sm" placeholder="ห้องเรียน"></div>
+        <div class="col-6"><input type="text" id="subSubject" class="form-control form-control-sm" placeholder="วิชา"></div>
+      </div>
+      <div class="position-relative mb-3">
+        <select id="subTeacher" class="form-select form-select-sm border-warning fw-bold text-success"><option value="">-- กรุณาเลือกคาบก่อน --</option></select>
+      </div>
+      <button class="btn btn-primary w-100 btn-sm fw-bold" onclick="saveSubstitute()">บันทึกข้อมูลสอนแทน</button>
+    </div>
+
+    <div class="card border-0 shadow-sm p-3 rounded-4 bg-white">
+      <h6 class="fw-bold text-secondary mb-3"><i class="fa fa-list"></i> รายงานการสอนแทน (แยกตามผู้ลา)</h6>
+      <div id="subListArea" class="table-responsive"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal fade" id="dayModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 overflow-hidden">
+      <div class="modal-header bg-primary text-white border-0 py-2"><h6 id="modalTitle" class="mb-0"></h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body p-3">
+        <input type="hidden" id="selDate">
+        <div id="makeupArea" class="mb-3 d-flex gap-2">
+          <button class="btn btn-warning btn-sm fw-bold w-100 py-2" onclick="toggleM(true)">กำหนดเป็นวันชดเชย</button>
+          <button class="btn btn-danger btn-sm fw-bold w-100 py-2" onclick="toggleM(false)">ยกเลิกวันชดเชย</button>
+        </div>
+        <div id="holidayArea" class="alert alert-warning p-2 small mb-2 d-none"></div>
+        <div id="bookingArea" class="mb-2"></div><hr class="my-2">
+        <div class="position-relative mb-2">
+          <input type="text" id="actSearch" class="form-control form-control-sm" placeholder="ค้นหาหรือพิมพ์ชื่อกิจกรรมใหม่..." onkeyup="handleLiveSearch('actSearch', 'activity')" autocomplete="off">
+          <div id="actSearchList" class="search-list"></div>
+        </div>
+        <div class="position-relative mb-2">
+          <input type="text" id="teaSearch" class="form-control form-control-sm" placeholder="ค้นหาหรือพิมพ์ชื่อครู..." onkeyup="handleLiveSearch('teaSearch', 'teacher')" autocomplete="off">
+          <div id="teaSearchList" class="search-list"></div>
+        </div>
+        <button class="btn btn-primary w-100 fw-bold py-2 mt-2" onclick="book()">บันทึกการจองกิจกรรม</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==========================================
+  // ส่วนที่ 1: Proxy Mock เชื่อมต่อ API (สำคัญมาก)
+  // ==========================================
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbwAWw9vakQs1SdTF3rQNdhtDIPNS7-3tcdtOjTfbGH2wmeFWP6N8m8XRr12BPz-mViv/exec"; 
+
+  const google = {
+    script: {
+      run: {
+        withSuccessHandler: function(callback) {
+          return new Proxy({}, {
+            get: function(target, funcName) {
+              return function(...args) {
+                fetch(GAS_URL, {
+                  method: 'POST',
+                  redirect: 'follow',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                  body: JSON.stringify({ func: funcName, args: args })
+                })
+                .then(response => response.json())
+                .then(res => {
+                  if (res.status === 'success') { callback(res.result); }
+                  else { Swal.fire('เกิดข้อผิดพลาด', res.message, 'error'); }
+                })
+                .catch(err => { Swal.fire('เชื่อมต่อล้มเหลว', 'โปรดตรวจสอบอินเทอร์เน็ต', 'error'); });
+              }
+            }
+          });
+        }
+      }
+    }
+  };
+
+  // ==========================================
+  // ส่วนที่ 2: โค้ดการทำงานเดิมของคุณ (ไม่ต้องแก้)
+  // ==========================================
+  let data = {}; // [cite: 108]
+  let currentSchedule = []; // [cite: 108]
+  let currentSchDay = 'all'; // [cite: 108]
+  let schFilterValue = ''; // [cite: 108]
+  let myChart = null; // [cite: 108]
+  const t1m = [{n:'พ.ค.',m:4,y:2026},{n:'มิ.ย.',m:5,y:2026},{n:'ก.ค.',m:6,y:2026},{n:'ส.ค.',m:7,y:2026},{n:'ก.ย.',m:8,y:2026},{n:'ต.ค.',m:9,y:2026}]; // [cite: 108]
+  const t2m = [{n:'พ.ย.',m:10,y:2026},{n:'ธ.ค.',m:11,y:2026},{n:'ม.ค.',m:0,y:2027},{n:'ก.พ.',m:1,y:2027},{n:'มี.ค.',m:2,y:2027},{n:'เม.ย.',m:3,y:2027}]; // [cite: 109]
+  const timeSlots = {1:"08.30-09.30", 2:"09.30-10.30", 3:"10.30-11.30", 4:"12.30-13.30", 5:"13.30-14.30", 6:"14.30-15.30", 7:"15.30-16.30", 8:"16.30-17.30"}; // [cite: 109]
+  const dayOrder = {'จันทร์':1, 'อังคาร':2, 'พุธ':3, 'พฤหัสบดี':4, 'ศุกร์':5}; // [cite: 110]
+
+  window.onload = () => { // [cite: 110]
+    modal = new bootstrap.Modal(document.getElementById('dayModal')); // [cite: 110]
+    let todayIso = new Date().toISOString().split('T')[0]; // [cite: 111]
+    document.getElementById('attDate').value = todayIso; // [cite: 111]
+    document.getElementById('schRefDate').value = todayIso; // [cite: 111]
+    document.getElementById('subDate').value = todayIso; // [cite: 111]
+    document.getElementById('histDate').value = todayIso; // [cite: 111]
+    const days = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์']; // [cite: 112]
+    let todayStr = days[new Date().getDay()]; // [cite: 112]
+    if(todayStr !== 'อาทิตย์' && todayStr !== 'เสาร์') { // [cite: 112]
+      currentSchDay = todayStr; // [cite: 112]
+      document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active')); // [cite: 113]
+      let todayBtn = document.getElementById('btn-' + todayStr); // [cite: 113]
+      if(todayBtn) todayBtn.classList.add('active'); // [cite: 113]
+    } // [cite: 113]
+    refreshData(); // [cite: 113]
+  }; // [cite: 113]
+
+  function refreshData(silent = false) { // [cite: 114]
+    if(!silent) document.getElementById('loader').style.display = 'block'; // [cite: 114]
+    google.script.run.withSuccessHandler(res => { data = res; init(); }).getAppData(); // [cite: 114]
+  } // [cite: 115]
+
+  function init() { // [cite: 115]
+    buildCal('table1', t1m, 'summary1', 'total1');  // [cite: 115]
+    buildCal('table2', t2m, 'summary2', 'total2'); // [cite: 115]
+    const rooms = [...new Set(data.students.map(s => s.room))]; // [cite: 116]
+    let rs = document.getElementById('roomSelect'); rs.innerHTML = '<option value="">-- เลือกห้องเรียน --</option>'; // [cite: 116]
+    rooms.forEach(r => rs.add(new Option(r, r))); // [cite: 117]
+    let hrs = document.getElementById('histRoom'); hrs.innerHTML = '<option value="">- ทุกห้อง -</option>'; rooms.forEach(r => hrs.add(new Option(r, r))); // [cite: 117]
+    document.getElementById('loader').style.display = 'none'; // [cite: 118]
+    loadStats(); // [cite: 118]
+    fetchSchedule(); // [cite: 118]
+    renderSubList(); // [cite: 118]
+  } // [cite: 118]
+
+  function showView(v) { // [cite: 118]
+    ['calendar','attendance','history','schedule','substitute'].forEach(id => { // [cite: 118]
+      let el = document.getElementById(id + 'View'); // [cite: 118]
+      if(el) el.style.display = (v == id ? 'block' : 'none'); // [cite: 118]
+    }); // [cite: 118]
+    if(v == 'substitute') { renderSubList(); } // [cite: 119]
+  } // [cite: 119]
+
+  function getThaiDateFromPicker(pickerId) {  // [cite: 119]
+    let d = document.getElementById(pickerId).value.split('-'); // [cite: 119]
+    return d[2]+'/'+d[1]+'/'+(parseInt(d[0])+543);  // [cite: 120]
+  } // [cite: 120]
+  function toD(s) { let p = s.split('/'); return new Date(p[2]-543, p[1]-1, p[0]); // [cite: 120]
+  } // [cite: 121]
+  function fmtD(d) { return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+(d.getFullYear()+543); } // [cite: 121]
+
+  function getTermFromDateClient(dateStr) { // [cite: 121]
+     let parts = dateStr.split('/'); // [cite: 121]
+     let d = new Date(parts[2]-543, parts[1]-1, parts[0]); // [cite: 122]
+     let starts = [], ends = []; // [cite: 122]
+     Object.keys(data.settings).forEach(k => { // [cite: 123]
+       if(data.settings[k].type == 'เปิดภาคเรียน') starts.push({t: data.settings[k].name, d: toD(k)}); // [cite: 123]
+       if(data.settings[k].type == 'ปิดภาคเรียน') ends.push({t: data.settings[k].name, d: toD(k)}); // [cite: 123]
+     }); // [cite: 123]
+     starts.sort((a,b) => a.d - b.d); ends.sort((a,b) => a.d - b.d); // [cite: 124]
+     for(let i=0; i<starts.length; i++) { // [cite: 125]
+       let eDate = ends[i] ? ends[i].d : new Date(2099,0,1); // [cite: 125]
+       if(d >= starts[i].d && d <= eDate) return starts[i].t.includes('2') ? '2' : '1'; // [cite: 126]
+     } // [cite: 126]
+     return '1'; // [cite: 126]
+  } // [cite: 127]
+
+  function getFullTeacherName(aliasOrName) { // [cite: 127]
+     if(!aliasOrName) return ""; // [cite: 127]
+     let cleanInput = aliasOrName.replace(/ครู|นางสาว|นาง|นาย|ว่าที่ร้อยตรี|ดร./g, '').trim(); // [cite: 127]
+     let found = data.teachers.find(t =>  // [cite: 128]
+        t.alias === aliasOrName || t.name === aliasOrName || t.alias.replace(/ครู|นางสาว|นาง|นาย|ว่าที่ร้อยตรี|ดร./g,'').trim() === cleanInput // [cite: 128]
+     ); // [cite: 128]
+     return found ? found.name : aliasOrName; // [cite: 129]
+  } // [cite: 129]
+
+  function getTeacherWorkload(teacherFullName, dayName, term, dateStr) { // [cite: 129]
+     let count = 0; // [cite: 129]
+     let schList = data['sch' + term] || []; // [cite: 130]
+     schList.forEach(s => { if(s.day === dayName && getFullTeacherName(s.teacher) === teacherFullName) count++; }); // [cite: 130]
+     (data.subs || []).forEach(s => { // [cite: 131]
+        if(s.date === dateStr) { // [cite: 131]
+           if(s.sub === teacherFullName) count++; // [cite: 131]
+           if(s.orig === teacherFullName) count--; // [cite: 131]
+        } // [cite: 131]
+     }); // [cite: 131]
+     return count < 0 ? 0 : count;  // [cite: 132]
+  } // [cite: 132]
+
+  function handleLiveSearch(inputId, type) { // [cite: 132]
+    let q = document.getElementById(inputId).value.toLowerCase().trim(); // [cite: 132]
+    let listEl = document.getElementById(inputId + 'List'); // [cite: 133]
+    if(!q) { listEl.style.display = 'none'; return; // [cite: 133]
+    } // [cite: 134]
+    
+    let pool = type == 'teacher' ? // [cite: 134]
+    data.teachers.map(t=>t.name) : (type == 'room' ? [...new Set(data.students.map(s => s.room))] : data.activities); // [cite: 135]
+    let matches = pool.filter(item => { // [cite: 136]
+      let clean = item.replace(/ครู|นางสาว|นาง|นาย|ว่าที่ร้อยตรี|ดร./g, '').trim(); // [cite: 136]
+      return clean.includes(q) || item.toLowerCase().includes(q); // [cite: 136]
+    }).slice(0, 5); // [cite: 136]
+    listEl.innerHTML = matches.map(m => `<div class="search-item" onclick="selectSearchItem('${inputId}', '${m}')">${m}</div>`).join(''); // [cite: 137]
+    listEl.style.display = matches.length ? 'block' : 'none'; // [cite: 137]
+  } // [cite: 138]
+
+  function selectSearchItem(inputId, val) { // [cite: 138]
+    document.getElementById(inputId).value = val; // [cite: 138]
+    document.getElementById(inputId + 'List').style.display = 'none'; // [cite: 138]
+    if(inputId === 'schSearch') { schFilterValue = val; renderSchedule(); } // [cite: 139]
+    if(inputId === 'subOrig') { updateSubPeriodDropdown(); // [cite: 139]
+    } // [cite: 140]
+  } // [cite: 140]
+
+  function resetSubForm() { // [cite: 140]
+    document.getElementById('subOrig').value = ''; // [cite: 140]
+    document.getElementById('subPeriod').innerHTML = '<option value="">-- เลือกระบุผู้ลาเพื่อดูคาบสอน --</option>'; // [cite: 141]
+    document.getElementById('subRoom').value = ''; // [cite: 141]
+    document.getElementById('subSubject').value = ''; // [cite: 141]
+    document.getElementById('subTeacher').innerHTML = '<option value="">-- กรุณาเลือกคาบก่อน --</option>'; // [cite: 141]
+    document.getElementById('subRoom').removeAttribute('readonly'); // [cite: 141]
+    document.getElementById('subSubject').removeAttribute('readonly'); // [cite: 141]
+    document.getElementById('subRoom').classList.remove('bg-light'); // [cite: 142]
+    document.getElementById('subSubject').classList.remove('bg-light'); // [cite: 142]
+  } // [cite: 142]
+
+  function updateSubPeriodDropdown() { // [cite: 142]
+    let dateStr = getThaiDateFromPicker('subDate'); // [cite: 142]
+    let orig = document.getElementById('subOrig').value; // [cite: 142]
+    let selectEl = document.getElementById('subPeriod'); // [cite: 143]
+    
+    if(!orig) { selectEl.innerHTML = '<option value="">-- กรุณาเลือกระบุผู้สอนเดิมก่อน --</option>'; return; // [cite: 143]
+    } // [cite: 144]
+    
+    let dObj = toD(dateStr); // [cite: 144]
+    let days = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์']; // [cite: 144]
+    let dayName = days[dObj.getDay()]; // [cite: 144]
+    if(dayName == 'อาทิตย์' || dayName == 'เสาร์') { selectEl.innerHTML = '<option value="">-- วันหยุด ไม่มีตารางสอน --</option>'; return; // [cite: 145]
+    } // [cite: 146]
+    
+    let term = getTermFromDateClient(dateStr); // [cite: 146]
+    let schList = data['sch' + term] || []; // [cite: 146]
+    let origFull = getFullTeacherName(orig); // [cite: 147]
+    
+    let mySch = schList.filter(s => s.day === dayName && getFullTeacherName(s.teacher) === origFull); // [cite: 147]
+    mySch.sort((a,b) => a.period - b.period); // [cite: 148]
+    
+    let html = '<option value="">- เลือกคาบสอน -</option>'; // [cite: 148]
+    mySch.forEach(s => { html += `<option value="${s.period}" data-room="${s.room}" data-subj="${s.subject}">คาบ ${s.period} : ${s.room} (${s.subject})</option>`; }); // [cite: 149]
+    
+    html += '<option disabled>──────────</option>'; // [cite: 149]
+    for(let i=1; i<=8; i++) { // [cite: 150]
+       if(!mySch.find(s => s.period == i)) { html += `<option value="${i}">คาบ ${i} (นอกตาราง/พิมพ์ข้อมูลเอง)</option>`; // [cite: 150]
+       } // [cite: 151]
+    } // [cite: 151]
+    selectEl.innerHTML = html; // [cite: 151]
+    
+    document.getElementById('subRoom').value = ''; // [cite: 151]
+    document.getElementById('subSubject').value = ''; // [cite: 151]
+    document.getElementById('subRoom').removeAttribute('readonly'); // [cite: 151]
+    document.getElementById('subSubject').removeAttribute('readonly'); // [cite: 151]
+    document.getElementById('subRoom').classList.remove('bg-light'); // [cite: 151]
+    document.getElementById('subSubject').classList.remove('bg-light'); // [cite: 152]
+    document.getElementById('subTeacher').innerHTML = '<option value="">-- กรุณาเลือกคาบก่อน --</option>'; // [cite: 152]
+  } // [cite: 152]
+
+  function triggerAutoFill() { // [cite: 152]
+    let selectEl = document.getElementById('subPeriod'); // [cite: 152]
+    let selectedOption = selectEl.options[selectEl.selectedIndex]; // [cite: 153]
+    let roomEl = document.getElementById('subRoom'); // [cite: 153]
+    let subjEl = document.getElementById('subSubject'); // [cite: 153]
+    if(selectedOption && selectedOption.dataset.room) { // [cite: 154]
+       roomEl.value = selectedOption.dataset.room; // [cite: 154]
+       subjEl.value = selectedOption.dataset.subj; // [cite: 154]
+       roomEl.setAttribute('readonly', true); // [cite: 154]
+       subjEl.setAttribute('readonly', true); // [cite: 154]
+       roomEl.classList.add('bg-light'); // [cite: 155]
+       subjEl.classList.add('bg-light'); // [cite: 155]
+    } else { // [cite: 155]
+       roomEl.value = ''; // [cite: 155]
+       subjEl.value = ''; // [cite: 155]
+       roomEl.removeAttribute('readonly'); // [cite: 155]
+       subjEl.removeAttribute('readonly'); // [cite: 155]
+       roomEl.classList.remove('bg-light'); // [cite: 155]
+       subjEl.classList.remove('bg-light'); // [cite: 156]
+    } // [cite: 156]
+  } // [cite: 156]
+
+  function updateSubTeacherDropdown() { // [cite: 156]
+    let dateStr = getThaiDateFromPicker('subDate'); // [cite: 156]
+    let period = document.getElementById('subPeriod').value; // [cite: 156]
+    let selectEl = document.getElementById('subTeacher'); // [cite: 157]
+
+    if(!period) { selectEl.innerHTML = '<option value="">-- กรุณาเลือกคาบก่อน --</option>'; return; // [cite: 157]
+    } // [cite: 158]
+
+    let dObj = toD(dateStr); // [cite: 158]
+    let days = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์']; // [cite: 158]
+    let dayName = days[dObj.getDay()]; // [cite: 158]
+    let term = getTermFromDateClient(dateStr); // [cite: 158]
+    let schList = data['sch' + term] || []; // [cite: 159]
+    let busyTeachers = new Set(); // [cite: 159]
+    schList.forEach(s => { if (s.day === dayName && s.period == period) { busyTeachers.add(getFullTeacherName(s.teacher)); } }); // [cite: 160]
+    (data.subs || []).forEach(s => { // [cite: 161]
+      if (s.date === dateStr && s.period == period) { busyTeachers.add(s.sub); busyTeachers.add(s.orig); } // [cite: 161]
+    }); // [cite: 161]
+    let availableList = []; // [cite: 162]
+    data.teachers.forEach(t => { // [cite: 162]
+      if (!busyTeachers.has(t.name)) { // [cite: 162]
+         let workload = getTeacherWorkload(t.name, dayName, term, dateStr); // [cite: 162]
+         availableList.push({ name: t.name, workload: workload }); // [cite: 162]
+      } // [cite: 162]
+    }); // [cite: 162]
+    availableList.sort((a, b) => a.workload - b.workload); // [cite: 163]
+
+    let html = '<option value="">-- เลือกผู้สอนแทน (คัดเฉพาะคนว่าง เรียงตามภาระงาน) --</option>'; // [cite: 163]
+    availableList.forEach(item => { html += `<option value="${item.name}">✅ ${item.name} (สอน ${item.workload} คาบ)</option>`; }); // [cite: 164]
+    selectEl.innerHTML = html; // [cite: 164]
+  } // [cite: 165]
+
+  function saveSubstitute() { // [cite: 165]
+    let dateStr = getThaiDateFromPicker('subDate'); // [cite: 165]
+    let period = document.getElementById('subPeriod').value; // [cite: 165]
+    let room = document.getElementById('subRoom').value; // [cite: 165]
+    let subject = document.getElementById('subSubject').value; // [cite: 166]
+    let orig = document.getElementById('subOrig').value;  // [cite: 166]
+    let sub = document.getElementById('subTeacher').value; // [cite: 166]
+    if(!period || !room || !subject || !orig || !sub) { Swal.fire('ข้อมูลไม่ครบ','กรุณากรอกข้อมูลให้ครบถ้วน หรือยังไม่ได้เลือกคนสอนแทน','warning'); return; } // [cite: 167]
+
+    Swal.fire({title:'บันทึก...', didOpen:()=>Swal.showLoading()}); // [cite: 167]
+    google.script.run.withSuccessHandler(res => { // [cite: 168]
+      Swal.fire('สำเร็จ', res, 'success'); // [cite: 168]
+      resetSubForm(); // [cite: 168]
+      refreshData(true); // [cite: 168]
+    }).saveSubRecord(dateStr, period, room, subject, orig, sub); // [cite: 168]
+  } // [cite: 169]
+
+  function renderSubList() { // [cite: 169]
+    let dateStr = getThaiDateFromPicker('subDate'); // [cite: 169]
+    let mySubs = (data.subs || []).filter(s => s.date === dateStr); // [cite: 170]
+    let con = document.getElementById('subListArea'); // [cite: 170]
+    if(mySubs.length === 0) { con.innerHTML = '<div class="text-center text-muted py-3 small">ไม่มีข้อมูลการสอนแทนในวันนี้</div>'; return; } // [cite: 171]
+
+    let grouped = {}; // [cite: 171]
+    mySubs.forEach(s => { // [cite: 172]
+       let origName = getFullTeacherName(s.orig); // [cite: 172]
+       if(!grouped[origName]) grouped[origName] = []; // [cite: 172]
+       grouped[origName].push(s); // [cite: 172]
+    }); // [cite: 172]
+    let html = ''; // [cite: 173]
+    for(let orig in grouped) { // [cite: 173]
+       let count = grouped[orig].length; // [cite: 173]
+       let shortOrig = orig.split(' ')[0];  // [cite: 174]
+       
+       html += `<div class="mb-3 border rounded overflow-hidden shadow-sm">
+                  <div class="group-header d-flex justify-content-between align-items-center">
+                    <span><i class="fa fa-user-injured me-2"></i> ผู้ลา: ${shortOrig}</span>
+                    <span class="badge bg-primary rounded-pill">ฝากสอน ${count} คาบ</span>
+                  </div>
+                  <table class="table table-sm text-center small align-middle mb-0">
+                    <thead class="table-light"><tr><th>คาบ</th><th>ห้อง</th><th>วิชา</th><th>ผู้สอนแทน</th><th>ลบ</th></tr></thead>
+                    <tbody>`; // [cite: 174, 175]
+       grouped[orig].sort((a,b) => a.period - b.period).forEach(s => { // [cite: 176]
+          let shortSub = getFullTeacherName(s.sub).split(' ')[0]; // [cite: 176]
+          html += `<tr>
+                     <td>${s.period}</td><td>${s.room}</td><td>${s.subject}</td>
+                     <td class="text-success fw-bold">${shortSub}</td>
+                     <td><button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="deleteSub('${s.date}', '${s.period}', '${s.room}', '${s.orig}')"><i class="fa fa-times"></i></button></td>
+                   </tr>`; // [cite: 176, 177]
+       }); // [cite: 177]
+       html += `</tbody></table></div>`; // [cite: 178]
+    } // [cite: 178]
+    con.innerHTML = html; // [cite: 178]
+  } // [cite: 179]
+
+  function deleteSub(d, p, r, o) { // [cite: 179]
+    Swal.fire({title: 'ยืนยันลบ?', showCancelButton: true}).then(res => { // [cite: 179]
+      if(res.isConfirmed) { // [cite: 179]
+        Swal.fire({title:'ลบข้อมูล...', didOpen:()=>Swal.showLoading()}); // [cite: 179]
+        google.script.run.withSuccessHandler(res => { Swal.fire('สำเร็จ', res, 'success'); refreshData(true); }).deleteSubRecord(d, p, r, o); // [cite: 179]
+      } // [cite: 179]
+    }); // [cite: 179]
+  } // [cite: 180]
+
+  function buildCal(tid, mth, sid, totid) {  // [cite: 180]
+    const table = document.getElementById(tid); // [cite: 180]
+    let html = '<thead><tr><th>เดือน</th>' + Array.from({length:31},(_,i)=>`<th>${i+1}</th>`).join('') + '</tr></thead><tbody>'; // [cite: 181]
+    let termTotal = 0; let starts = [], ends = []; // [cite: 181]
+    Object.keys(data.settings).forEach(k => { if(data.settings[k].type == 'เปิดภาคเรียน') starts.push(toD(k)); if(data.settings[k].type == 'ปิดภาคเรียน') ends.push(toD(k)); }); // [cite: 182]
+    starts.sort((a,b)=>a-b); ends.sort((a,b)=>a-b); // [cite: 182]
+    let holidays = [], acts = []; // [cite: 183]
+
+    mth.forEach(m => { // [cite: 183]
+      let monthInstDays = 0;  // [cite: 183]
+      let lastD = new Date(m.y, m.m+1, 0).getDate(); // [cite: 183]
+      let monthRowHtml = '';  // [cite: 183]
+
+      for(let d=1; d<=31; d++) { // [cite: 183]
+        if(d > lastD) { monthRowHtml += '<td class="out-of-term"></td>'; continue; } // [cite: 183]
+        let cur = new Date(m.y, m.m, d), dw = cur.getDay(), ds = fmtD(cur); // [cite: 183]
+        let set = data.settings[ds],  // [cite: 183]
+        bkd = data.bookings[ds], inTerm = false; // [cite: 184]
+        
+        for(let i=0; i<starts.length; i++) if(cur >= starts[i] && cur <= (ends[i] || new Date(2099,0,1))) inTerm = true; // [cite: 184]
+        let cls = 'day-cell', displayDay = d;  // [cite: 184]
+        if(!inTerm) cls += ' out-of-term'; // [cite: 184]
+        if(dw == 6) { cls += ' day-sat'; displayDay = 'ส'; } if(dw == 0) { cls += ' day-sun'; displayDay = 'อา'; } // [cite: 184]
+        
+        let isOp = false; starts.forEach(s => { if(cur.getTime() == s.getTime()) isOp = true; }); ends.forEach(e => { if(cur.getTime() == e.getTime()) isOp = true; }); // [cite: 185]
+        if(isOp) cls += ' term-border'; // [cite: 185]
+        
+        let isHoliday = false; // [cite: 185]
+        if(set && (set.type == 'วันหยุดราชการ' || set.type == 'วันสำคัญ')) { cls += ' day-holiday'; isHoliday = true; holidays.push({d:ds, n:set.name}); // [cite: 186]
+        } // [cite: 187]
+        
+        let isMakeup = false; // [cite: 187]
+        if(set && set.type == 'วันเรียนชดเชย') { cls += ' day-makeup'; isMakeup = true; holidays.push({d:ds, n:'ชดเชย'}); // [cite: 188]
+        } // [cite: 189]
+
+        if (isMakeup) { monthInstDays++; termTotal++; // [cite: 189]
+        }  // [cite: 190]
+        else if (inTerm && dw != 0 && dw != 6 && !isHoliday) { monthInstDays++; // [cite: 190]
+        termTotal++; } // [cite: 191]
+
+        if(bkd) { cls += ' has-act'; bkd.forEach(b => acts.push({d:ds, a:b.activity, t:b.teacher})); // [cite: 191]
+        } // [cite: 192]
+        monthRowHtml += `<td class="${cls}" onclick="openD('${ds}')">${displayDay}</td>`; // [cite: 192]
+      } // [cite: 193]
+      
+      html += `<tr><td class="fw-bold align-middle lh-1 py-2" style="white-space: nowrap;">${m.n}<br><span class="text-primary fw-normal" style="font-size:10px;">(${monthInstDays} วัน)</span></td>` + monthRowHtml + '</tr>'; // [cite: 193]
+    }); // [cite: 194]
+    
+    table.innerHTML = html + '</tbody>'; // [cite: 194]
+    document.getElementById(totid).innerHTML = `<div class="total-badge">รวมเวลาเรียน: ${termTotal} วัน</div>`; // [cite: 194]
+    let hH = holidays.map(h => `<li>📌 ${h.d}: ${h.n}</li>`).join('') || '<li>ไม่มี</li>'; let hA = acts.map(a => `<li>✅ ${a.d}: ${a.a} (${a.t})</li>`).join('') || // [cite: 195]
+    '<li>ไม่มี</li>'; // [cite: 196]
+    document.getElementById(sid).innerHTML = `<div class="col-6"><div class="p-2 border rounded bg-white small"><h6>วันหยุด</h6><ul class="list-unstyled mb-0">${hH}</ul></div></div><div class="col-6"><div class="p-2 border rounded bg-white small"><h6>กิจกรรม</h6><ul class="list-unstyled mb-0">${hA}</ul></div></div>`; // [cite: 196]
+  } // [cite: 197]
+  
+  function openD(ds) { // [cite: 197]
+    document.getElementById('selDate').value = ds; document.getElementById('modalTitle').innerText = 'ข้อมูลวันที่ ' + ds; // [cite: 197]
+    let bkd = data.bookings[ds]; let html = ''; // [cite: 198]
+    if(bkd) bkd.forEach(b => { html += `<div class="d-flex justify-content-between bg-light p-2 mb-1 rounded small"><span><b>${b.activity}</b><br><span class="text-muted">${b.teacher}</span></span><button class="btn btn-sm btn-outline-danger" onclick="delB('${ds}', '${b.activity}', '${b.teacher}')"><i class="fa fa-trash"></i></button></div>`; }); // [cite: 198]
+    document.getElementById('bookingArea').innerHTML = html || '<div class="text-muted small">ไม่มีกิจกรรม</div>'; // [cite: 199]
+    let set = data.settings[ds], ha = document.getElementById('holidayArea'); // [cite: 199]
+    if(set && set.type == 'วันหยุดราชการ') { ha.innerHTML = '🛑 <b>วันหยุด:</b> ' + set.name; ha.classList.remove('d-none'); } else ha.classList.add('d-none'); // [cite: 200]
+    document.getElementById('actSearch').value = ''; // [cite: 200]
+    document.getElementById('teaSearch').value = ''; modal.show(); // [cite: 201]
+  } // [cite: 201]
+  function toggleM(isAdding) { let ds=document.getElementById('selDate').value; Swal.fire({title:'ดำเนินการ...',didOpen:()=>Swal.showLoading()}); google.script.run.withSuccessHandler(res=>{Swal.fire('สำเร็จ',res,'success');refreshData(true);modal.hide();}).toggleMakeupDay(ds,isAdding); // [cite: 201]
+  } // [cite: 202]
+  function book() { let ds=document.getElementById('selDate').value, a=document.getElementById('actSearch').value, t=document.getElementById('teaSearch').value; if(!a||!t) return; Swal.fire({title:'บันทึก...',didOpen:()=>Swal.showLoading()}); google.script.run.withSuccessHandler(res=>{Swal.fire('สำเร็จ',res,'success');refreshData(true);modal.hide();}).saveBooking(ds,a,t); // [cite: 202]
+  } // [cite: 203]
+  function delB(ds, a, t) { Swal.fire({title:'ลบ?',showCancelButton:true}).then(r=>{ if(r.isConfirmed){Swal.fire({title:'ลบ...',didOpen:()=>Swal.showLoading()}); google.script.run.withSuccessHandler(r=>{Swal.fire('สำเร็จ',r,'success');refreshData(true);modal.hide();}).deleteBooking(ds,a,t);} }); // [cite: 203]
+  } // [cite: 204]
+
+  function loadStats() { // [cite: 204]
+    let ds = getThaiDateFromPicker('attDate'); // [cite: 204]
+    google.script.run.withSuccessHandler(stats => { // [cite: 205]
+      let rooms = [...new Set(data.students.map(s => s.room))]; // [cite: 205]
+      rooms.sort((a,b) => { let o = {'อ':1, 'ป':2, 'ม':3}; return (o[a[0]] || 9) - (o[b[0]] || 9) || a.localeCompare(b); }); // [cite: 205]
+      let html = '<table class="table table-sm text-center border align-middle"><thead class="table-light"><tr><th>ชั้น</th><th>รวม (ช/ญ)</th><th>มา (ช/ญ)</th><th>ไม่มา (ช/ญ)</th><th>% มา</th></tr></thead><tbody>'; // [cite: 205]
+      let pending = []; // [cite: 205]
+      rooms.forEach(r => {  // [cite: 205]
+        let s = stats[r];  // [cite: 205]
+        let checkedCount = s.ma_m + s.ma_f + s.not_m + s.not_f; // [cite: 205, 206]
+        if(checkedCount > 0) {  // [cite: 206]
+           let total = s.total_m + s.total_f; // [cite: 206]
+           let ma = s.ma_m + s.ma_f; // [cite: 206]
+           let pct = total > 0 ? ((ma / total) * 100).toFixed(1) : 0;  // [cite: 206]
+           html += `<tr><td class="fw-bold">${r}</td><td><b class="text-secondary">${s.total_m} / ${s.total_f}</b></td><td class="text-success">${s.ma_m} / ${s.ma_f}</td><td class="text-danger">${s.not_m} / ${s.not_f}</td><td class="fw-bold text-primary">${pct}%</td></tr>`; // [cite: 206]
+        } else {  // [cite: 207]
+           pending.push(r); // [cite: 207]
+        }  // [cite: 208]
+      }); // [cite: 208]
+      document.getElementById('statArea').innerHTML = html + '</tbody></table>'; // [cite: 208]
+      let pA = document.getElementById('pendingAlert'); // [cite: 208]
+      if(pending.length) { pA.innerHTML = 'ยังไม่เช็ค: ' + pending.join(', '); pA.classList.remove('d-none'); } else pA.classList.add('d-none'); // [cite: 209]
+    }).getAttendanceHistory(ds); // [cite: 209]
+  } // [cite: 210]
+
+  function loadStudents() { // [cite: 210]
+    let r = document.getElementById('roomSelect').value; if(!r) return; // [cite: 210]
+    let list = data.students.filter(s => s.room == r); let html = ''; // [cite: 211]
+    list.forEach((s, i) => { html += `<tr><td>${i+1}</td><td class="fw-bold">${s.name}</td><td><div class="btn-group btn-group-short"><input type="radio" class="btn-check" name="s_${s.id}" id="m_${s.id}" value="มา" checked><label class="btn btn-outline-success" for="m_${s.id}">ม</label><input type="radio" class="btn-check" name="s_${s.id}" id="k_${s.id}" value="ขาด"><label class="btn btn-outline-danger" for="k_${s.id}">ข</label><input type="radio" class="btn-check" name="s_${s.id}" id="l_${s.id}" value="ลา"><label class="btn btn-outline-warning" for="l_${s.id}">ล</label><input type="radio" class="btn-check" name="s_${s.id}" id="p_${s.id}" value="ป่วย"><label class="btn btn-outline-primary" for="p_${s.id}">ป</label></div></td></tr>`; }); // [cite: 212]
+    document.getElementById('studentList').innerHTML = html; document.getElementById('roomName').innerText = r; // [cite: 213]
+  } // [cite: 213]
+
+  function promptSaveAttendance() { // [cite: 213]
+    let ds = getThaiDateFromPicker('attDate'), r = document.getElementById('roomSelect').value; // [cite: 213]
+    if(!r) { Swal.fire('เตือน', 'กรุณาเลือกห้องเรียนก่อนบันทึก', 'warning'); return; } // [cite: 214]
+
+    Swal.fire({title:'กำลังตรวจสอบข้อมูล...', didOpen:()=>Swal.showLoading()}); // [cite: 214]
+    google.script.run.withSuccessHandler(exists => { // [cite: 215]
+      if(exists) { // [cite: 215]
+         Swal.fire({ // [cite: 215]
+            title: 'พบข้อมูลซ้ำ!', // [cite: 215]
+            text: `วันที่ ${ds} ของห้อง ${r} เคยถูกบันทึกไปแล้ว คุณต้องการบันทึกทับข้อมูลเดิมหรือไม่?`, // [cite: 215]
+            icon: 'warning', // [cite: 215]
+            showCancelButton: true, // [cite: 215]
+            confirmButtonColor: '#3085d6', // [cite: 215]
+            cancelButtonColor: '#d33', // [cite: 216]
+            confirmButtonText: 'ใช่, บันทึกทับเลย', // [cite: 216]
+            cancelButtonText: 'ยกเลิก' // [cite: 216]
+         }).then((result) => { if (result.isConfirmed) { executeSaveAttendance(ds, r, true); } }); // [cite: 216]
+      } else { executeSaveAttendance(ds, r, false); } // [cite: 216]
+    }).checkAttendanceExists(ds, r); // [cite: 216]
+  } // [cite: 217]
+
+  function executeSaveAttendance(ds, r, isOverwrite) { // [cite: 217]
+    let list = data.students.filter(s => s.room == r).map(s => { return { id: s.id, name: s.name, status: document.querySelector(`input[name="s_${s.id}"]:checked`).value }; }); // [cite: 217]
+    Swal.fire({title:'บันทึกข้อมูล...', didOpen:()=>Swal.showLoading()});  // [cite: 218]
+    google.script.run.withSuccessHandler(res => { Swal.fire('สำเร็จ', res, 'success'); loadStats(); }).saveAttendance(ds, r, list, isOverwrite); // [cite: 218]
+  } // [cite: 219]
+
+  function resetHistResult() { document.getElementById('histResult').classList.add('d-none'); document.getElementById('histSearch').value = ''; // [cite: 219]
+  } // [cite: 220]
+
+  function getHistByRoom() { // [cite: 220]
+     let dStr = getThaiDateFromPicker('histDate'); // [cite: 220]
+     let r = document.getElementById('histRoom').value; // [cite: 220]
+     if(!dStr || !r) { Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกวันที่และห้องเรียน', 'warning'); return; } // [cite: 221]
+     
+     Swal.fire({title:'ค้นหาข้อมูลยกห้อง...', didOpen:()=>Swal.showLoading()}); // [cite: 221]
+     google.script.run.withSuccessHandler(res => { // [cite: 222]
+       Swal.close(); // [cite: 222]
+       document.getElementById('histResult').classList.remove('d-none'); // [cite: 222]
+       document.getElementById('hName').innerText = `ข้อมูลวันที่ ${dStr}`; // [cite: 222]
+       document.getElementById('hRoom').innerText = `ชั้น ${r}`; // [cite: 222]
+       let s = {m:0, k:0, l:0, p:0};  // [cite: 222]
+       let html = res.map(h => {  // [cite: 222]
+          if(h.status=='มา') s.m++; if(h.status=='ขาด') s.k++; if(h.status=='ลา') s.l++; if(h.status=='ป่วย') s.p++;  // [cite: 222]
+          return `<tr><td>${h.name}</td><td>${h.status}</td><td class="small text-muted">${h.timestamp.split(' ')[1]}</td></tr>`;  // [cite: 222]
+       }).join(''); // [cite: 223]
+       document.getElementById('sM').innerText = s.m; document.getElementById('sK').innerText = s.k; document.getElementById('sL').innerText = s.l; document.getElementById('sP').innerText = s.p; // [cite: 223]
+       document.getElementById('hTableHead').innerHTML = '<tr><th>ชื่อนักเรียน</th><th>สถานะ</th><th>เวลาบันทึก</th></tr>'; // [cite: 223]
+       document.getElementById('hTable').innerHTML = html || '<tr><td colspan="3">ไม่มีข้อมูลการเช็คชื่อในวันดังกล่าว</td></tr>'; // [cite: 223, 224]
+       updateChart(s); // [cite: 224]
+     }).getRoomAttendanceHistory(dStr, r); // [cite: 224]
+  } // [cite: 224]
+
+  function handleHistSearch() { // [cite: 224]
+    let q = document.getElementById('histSearch').value.trim(), list = document.getElementById('histSearchList'); // [cite: 224]
+    let rFilter = document.getElementById('histRoom').value; // [cite: 225]
+    if(!q) { list.style.display = 'none'; return; // [cite: 225]
+    } // [cite: 226]
+    let matches = data.students.filter(s => { // [cite: 226]
+       if(rFilter && s.room !== rFilter) return false; // [cite: 226]
+       return s.name.replace(/เด็กชาย|เด็กหญิง|นาย|นางสาว/g, '').trim().includes(q) || s.name.includes(q); // [cite: 226]
+    }).slice(0, 8); // [cite: 226]
+    list.innerHTML = matches.map(s => `<div class="search-item" onclick="getHist('${s.id}','${s.name}','${s.room}')">${s.name} (${s.room})</div>`).join('');  // [cite: 227]
+    list.style.display = matches.length ? 'block' : 'none'; // [cite: 227]
+  } // [cite: 228]
+
+  function getHist(id, name, room) { // [cite: 228]
+    document.getElementById('histSearchList').style.display = 'none'; Swal.fire({title:'ค้นหารายบุคคล...', didOpen:()=>Swal.showLoading()}); // [cite: 228]
+    google.script.run.withSuccessHandler(hist => { // [cite: 229]
+      Swal.close(); document.getElementById('histResult').classList.remove('d-none'); document.getElementById('hName').innerText = name; document.getElementById('hRoom').innerText = 'ชั้น ' + room; // [cite: 229]
+      let s = {m:0, k:0, l:0, p:0}; let html = hist.map(h => { if(h.status=='มา') s.m++; if(h.status=='ขาด') s.k++; if(h.status=='ลา') s.l++; if(h.status=='ป่วย') s.p++; return `<tr><td>${h.date}</td><td>${h.status}</td><td class="small text-muted">${h.timestamp.split(' ')[1]}</td></tr>`; }).join(''); // [cite: 229]
+      document.getElementById('sM').innerText = s.m; document.getElementById('sK').innerText = s.k; document.getElementById('sL').innerText = s.l; document.getElementById('sP').innerText = s.p; // [cite: 229]
+      document.getElementById('hTableHead').innerHTML = '<tr><th>วันที่</th><th>สถานะ</th><th>เวลาบันทึก</th></tr>'; // [cite: 229]
+      document.getElementById('hTable').innerHTML = html || '<tr><td colspan="3">ไม่มีข้อมูล</td></tr>'; // [cite: 229]
+      updateChart(s); // [cite: 229]
+    }).getStudentHistoryData(id); // [cite: 229]
+  } // [cite: 230]
+
+  function updateChart(s) { // [cite: 230]
+    const ctx = document.getElementById('pieChart').getContext('2d'); if(myChart) myChart.destroy(); // [cite: 230]
+    myChart = new Chart(ctx, { type: 'doughnut', data: { labels: ['มา','ขาด','ลา','ป่วย'], datasets: [{ data: [s.m,s.k,s.l,s.p], backgroundColor: ['#10b981','#ef4444','#f59e0b','#3b82f6'], borderWidth: 0 }] }, options: { plugins: { legend: { display: false } }, cutout: '70%' } }); // [cite: 231]
+  } // [cite: 232]
+
+  function fetchSchedule() { // [cite: 232]
+    let term = document.getElementById('schTerm').value; // [cite: 232]
+    currentSchedule = data['sch' + term] || [];  // [cite: 233]
+    renderSchedule(); // [cite: 233]
+  } // [cite: 233]
+
+  function resetSchSearch() { schFilterValue = ''; document.getElementById('schSearch').value = ''; renderSchedule(); // [cite: 233]
+  } // [cite: 234]
+  function handleSchSearch() { handleLiveSearch('schSearch', document.getElementById('schMode').value == 'room' ? 'room' : 'teacher'); // [cite: 234]
+  } // [cite: 235]
+  function setSchDay(day) { // [cite: 235]
+    currentSchDay = day; document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active')); // [cite: 235]
+    document.getElementById('btn-' + day).classList.add('active'); renderSchedule(); // [cite: 235]
+  } // [cite: 236]
+
+  function renderSchedule() { // [cite: 236]
+    let mode = document.getElementById('schMode').value, con = document.getElementById('scheduleContainer'); // [cite: 236]
+    let refDateStr = getThaiDateFromPicker('schRefDate'); // [cite: 236]
+    if(!schFilterValue) { con.innerHTML = '<div class="text-center text-muted small mt-4">กรุณาพิมพ์ค้นหาครู หรือ ห้องเรียน</div>'; return; // [cite: 237]
+    } // [cite: 238]
+    
+    let todaysSubs = (data.subs || []).filter(s => s.date === refDateStr); // [cite: 238]
+    let baseSch = currentSchedule.filter(s => { // [cite: 239]
+      if(mode == 'room') return s.room == schFilterValue; // [cite: 239]
+      let schTeacherFull = getFullTeacherName(s.teacher); // [cite: 239]
+      return schTeacherFull === schFilterValue || schTeacherFull.includes(schFilterValue.split(' ')[0]); // [cite: 239]
+    }); // [cite: 239]
+    if(currentSchDay !== 'all') baseSch = baseSch.filter(s => s.day === currentSchDay); // [cite: 240]
+    
+    let mergedSch = []; // [cite: 240]
+    baseSch.forEach(s => { // [cite: 241]
+      let overrideSub = null; // [cite: 241]
+      let schTeacherFull = getFullTeacherName(s.teacher); // [cite: 241]
+
+      if(mode == 'room') { // [cite: 241]
+        overrideSub = todaysSubs.find(sub => sub.room == s.room && sub.period == s.period); // [cite: 241]
+      } else { // [cite: 241]
+        overrideSub = todaysSubs.find(sub => sub.orig === schTeacherFull && sub.period == s.period); // [cite: 241]
+      } // [cite: 241]
+
+      if(overrideSub && mode == 'room') { // [cite: 241]
+        let shortSubName = overrideSub.sub.split(' ')[0]; // [cite: 241, 242]
+        mergedSch.push({ ...s, teacher: `<s>${s.teacher}</s> <br><span class="text-warning"><i class="fa fa-exchange-alt"></i> สอนแทนโดย: ${shortSubName}</span>`, isSub: true }); // [cite: 242]
+      } else if(overrideSub && mode == 'teacher') { // [cite: 242]
+        let shortSubName = overrideSub.sub.split(' ')[0]; // [cite: 242]
+        mergedSch.push({ ...s, subject: `<s>${s.subject}</s> (ลางาน)`, teacher: `<span class="text-warning"><i class="fa fa-exchange-alt"></i> ${shortSubName} สอนแทน</span>`, isSub: true }); // [cite: 242]
+      } else { // [cite: 242]
+        mergedSch.push({ ...s, isSub: false }); // [cite: 242]
+      } // [cite: 242]
+    }); // [cite: 242]
+    if(mode == 'teacher') { // [cite: 243]
+      let subAssignments = todaysSubs.filter(sub => sub.sub === schFilterValue); // [cite: 243]
+      let refDateObj = toD(refDateStr); // [cite: 244]
+      let daysArr = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์']; // [cite: 244]
+      let refDayName = daysArr[refDateObj.getDay()]; // [cite: 244]
+      subAssignments.forEach(sub => { // [cite: 245]
+        if(currentSchDay === 'all' || currentSchDay === refDayName) { // [cite: 245]
+           let shortOrigName = sub.orig.split(' ')[0]; // [cite: 245]
+           mergedSch.push({ // [cite: 245]
+             day: refDayName, room: sub.room, period: sub.period, // [cite: 245]
+             subject: sub.subject, teacher: `<span class="text-success"><i class="fa fa-star"></i> ไปสอนแทน ${shortOrigName}</span>`, isSub: true // [cite: 245]
+           }); // [cite: 245]
+         } // [cite: 246]
+      }); // [cite: 246]
+    } // [cite: 247]
+
+    if(mergedSch.length === 0) { con.innerHTML = '<div class="text-center text-muted small mt-4">ไม่พบตารางในเงื่อนไขที่เลือก</div>'; return; // [cite: 247]
+    } // [cite: 248]
+
+    let teachingPeriods = mergedSch.length;  // [cite: 248]
+    let badgeHtml = ''; // [cite: 248]
+    if(currentSchDay === 'all') { // [cite: 249]
+      badgeHtml = `<div class="text-center mb-3"><span class="total-badge text-primary shadow-sm"><i class="fa fa-clock"></i> รวมเวลา${mode=='room'?'เรียน':'สอน'}: ${teachingPeriods} คาบ/สัปดาห์</span></div>`; // [cite: 249]
+    } else { // [cite: 250]
+      badgeHtml = `<div class="text-center mb-3"><span class="total-badge text-primary shadow-sm"><i class="fa fa-clock"></i> ${mode=='room'?'เรียน':'สอน'}วัน${currentSchDay}: ${teachingPeriods} คาบ</span></div>`; // [cite: 250]
+    } // [cite: 251]
+
+    let days = {}; // [cite: 251]
+    mergedSch.forEach(item => { if(!days[item.day]) days[item.day] = []; days[item.day].push(item); }); // [cite: 251]
+    let html = ''; // [cite: 252]
+    Object.keys(days).sort((a,b) => (dayOrder[a]||9) - (dayOrder[b]||9)).forEach(d => { // [cite: 252]
+      html += `<div class="sch-day-header">${d}</div>`; // [cite: 252]
+      days[d].sort((a,b) => a.period - b.period).forEach(a => { // [cite: 252]
+        let detail = mode == 'room' ? a.teacher : 'ห้อง ' + a.room; // [cite: 252]
+        let cardClass = a.isSub ? "sch-card sub" : "sch-card"; // [cite: 252]
+        html += `<div class="${cardClass}"><div><div class="sch-subj">${a.subject}</div><div class="sch-detail">${detail}</div></div><div class="text-end"><div class="sch-period">คาบ ${a.period}</div><div class="sch-time">${timeSlots[a.period]||""}</div></div></div>`; // [cite: 252]
+        if(a.period == 3 && mode == 'room') html += `<div class="sch-card break"><div class="sch-subj text-muted"><i class="fa-solid fa-utensils"></i> พักกลางวัน</div><div class="text-end"><div class="sch-time">11.30-12.30</div></div></div>`; // [cite: 252, 253]
+      }); // [cite: 253]
+    }); // [cite: 253]
+    con.innerHTML = badgeHtml + html; // [cite: 254]
+  } // [cite: 254]
+</script>
+</body>
+</html>
